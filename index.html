@@ -1,43 +1,39 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Expense Tracker</title>
-    <meta
-      name="description"
-      content="A client-side expense tracker with localStorage persistence."
-    />
-    <meta property="og:title" content="Expense Tracker" />
-    <meta
-      property="og:description"
-      content="A client-side expense tracker with localStorage persistence."
-    />
-    <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-  </head>
-  <body>
-    <form id="expenseForm">
-      <label for="expenseAmount">Choose expenseamount:</label>
-      <input type="number" id="expenseAmount" name="amount" step="any" min="0.01" required />
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Restaurant Order Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+</head>
+<body>
 
-      <label for="expenseDescription">Choose description:</label>
-      <input type="text" id="expenseDescription" name="description" required />
+  <label for="priceInput">Choose Price:</label>
+  <input type="number" id="priceInput" />
 
-      <label for="expenseCategory">Choose a category:</label>
-      <select id="expenseCategory" name="category">
-        <option value="Movie">Movie</option>
-        <option value="Food">Food</option>
-        <option value="Fuel">Fuel</option>
-        <option value="Electricity">Electricity</option>
-      </select>
+  <label for="dishInput">Choose Dish:</label>
+  <input type="text" id="dishInput" />
 
-      <button type="submit" id="submitBtn">Add Expense</button>
-    </form>
+  <label for="tableSelect">Choose a Table:</label>
+  <select id="tableSelect">
+    <option value="table1">Table 1</option>
+    <option value="table2">Table 2</option>
+    <option value="table3">Table 3</option>
+  </select>
 
-    <ul id="expenseList"></ul>
+  <button onclick="addOrder()">Add to bill</button>
 
-    <script type="module" src="/script.js"></script>
-  </body>
+  <h1>Orders</h1>
+
+  <h2>Table 1</h2>
+  <ul id="list-table1"></ul>
+
+  <h2>Table 2</h2>
+  <ul id="list-table2"></ul>
+
+  <h2>Table 3</h2>
+  <ul id="list-table3"></ul>
+
+  <script src="script.js"></script>
+</body>
 </html>
-

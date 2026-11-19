@@ -1,164 +1,77 @@
-const STORAGE_KEY = 'expenses';
+const BASE_URL = "https://crudcrud.com/api/2c41568df77043fa92d47a149750bcf4";
+const TABLES = ["table1", "table2", "table3"];
 
-/** @type {Array<{id: string, amount: number, description: string, category: string}>} */
-let expenses = [];
-/** @type {string | null} */
-let editingId = null;
-
-const expenseForm = document.getElementById('expenseForm');
-const amountInput = document.getElementById('expenseAmount');
-const descriptionInput = document.getElementById('expenseDescription');
-const categorySelect = document.getElementById('expenseCategory');
-const expenseList = document.getElementById('expenseList');
-
-function generateId() {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return `exp_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-}
-
-function saveToLocalStorage() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
-  } catch (err) {
-    console.error('Failed to save expenses to localStorage:', err);
-  }
-}
-
-function loadFromLocalStorage() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      expenses = [];
-      return;
+// ── Fetch all orders on page load ────────────────────────────
+async function fetchAllOrders() {
+  for (const table of TABLES) {
+    try {
+      const res = await axios.get(`${BASE_URL}/${table}`);
+      res.data.forEach(order => renderOrder(table, order));
+    } catch (err) {
+      console.error(`Error fetching ${table}:`, err);
     }
-
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) {
-      expenses = [];
-      return;
-    }
-
-    expenses = parsed
-      .filter(
-        (item) =>
-          item &&
-          typeof item === 'object' &&
-          Number.isFinite(Number(item.amount)) &&
-          Number(item.amount) > 0 &&
-          typeof item.description === 'string' &&
-          item.description.trim().length > 0 &&
-          typeof item.category === 'string' &&
-          item.category.trim().length > 0
-      )
-      .map((item) => ({
-        id: typeof item.id === 'string' && item.id ? item.id : generateId(),
-        amount: Number(item.amount),
-        description: item.description.trim(),
-        category: item.category.trim(),
-      }));
-  } catch (err) {
-    console.error('Failed to load expenses from localStorage:', err);
-    expenses = [];
   }
 }
 
-function addExpense(amount, description, category) {
-  expenses.push({
-    id: generateId(),
-    amount,
-    description,
-    category,
-  });
-  saveToLocalStorage();
-  render();
-}
+// ── Add a new order ──────────────────────────────────────────
+async function addOrder() {
+  const price = document.getElementById("priceInput").value.trim();
+  const dish = document.getElementById("dishInput").value.trim();
+  const table = document.getElementById("tableSelect").value;
 
-function deleteExpense(id) {
-  expenses = expenses.filter((expense) => expense.id !== id);
-  if (editingId === id) {
-    editingId = null;
-  }
-  saveToLocalStorage();
-  render();
-}
-
-function editExpense(id) {
-  const target = expenses.find((expense) => expense.id === id);
-  if (!target) {
+  if (!price || !dish) {
+    alert("Please enter both a price and a dish name.");
     return;
   }
 
-  editingId = target.id;
-  amountInput.value = String(target.amount);
-  descriptionInput.value = target.description;
-  categorySelect.value = target.category;
-  amountInput.focus();
+  try {
+    const res = await axios.post(`${BASE_URL}/${table}`, { price, dish, table });
+    renderOrder(table, res.data);
+    document.getElementById("priceInput").value = "";
+    document.getElementById("dishInput").value = "";
+  } catch (err) {
+    console.error("Error adding order:", err);
+    alert("Failed to add order. Please try again.");
+  }
 }
 
-function updateExpense(id, amount, description, category) {
-  expenses = expenses.map((expense) =>
-    expense.id === id
-      ? {
-          ...expense,
-          amount,
-          description,
-          category,
-        }
-      : expense
+// ── Delete an order ──────────────────────────────────────────
+async function deleteOrder(table, id, li) {
+  try {
+    await axios.delete(`${BASE_URL}/${table}/${id}`);
+    li.remove();
+  } catch (err) {
+    console.error("Error deleting order:", err);
+    alert("Failed to delete order. Please try again.");
+  }
+}
+
+// ── Render a single order item ───────────────────────────────
+function renderOrder(table, order) {
+  const ul = document.getElementById(`list-${table}`);
+  const li = document.createElement("li");
+
+  const label = document.createTextNode(
+    `${order.price} - ${order.table} - ${order.dish} `
   );
-  editingId = null;
-  saveToLocalStorage();
-  render();
+
+  const btn = document.createElement("button");
+  btn.textContent = "Delete Order";
+  btn.className = "delete-btn";
+  btn.onclick = () => deleteOrder(table, order._id, li);
+
+  li.appendChild(label);
+  li.appendChild(btn);
+  ul.appendChild(li);
 }
 
-function render() {
-  expenseList.innerHTML = '';
-
-  expenses.forEach((expense) => {
-    const li = document.createElement('li');
-    li.textContent = `${expense.amount} - ${expense.category} - ${expense.description} `;
-
-    const deleteBtn = document.createElement('button');
-    deleteBtn.type = 'button';
-    deleteBtn.textContent = 'Delete Expense';
-    deleteBtn.addEventListener('click', () => deleteExpense(expense.id));
-
-    const editBtn = document.createElement('button');
-    editBtn.type = 'button';
-    editBtn.textContent = 'Edit Expense';
-    editBtn.addEventListener('click', () => editExpense(expense.id));
-
-    li.appendChild(deleteBtn);
-    li.appendChild(document.createTextNode(' '));
-    li.appendChild(editBtn);
-
-    expenseList.appendChild(li);
+// ── Allow Enter key on inputs to submit ──────────────────────
+document.addEventListener("DOMContentLoaded", () => {
+  ["priceInput", "dishInput"].forEach(id => {
+    document.getElementById(id).addEventListener("keydown", e => {
+      if (e.key === "Enter") addOrder();
+    });
   });
-}
 
-expenseForm.addEventListener('submit', (event) => {
-  event.preventDefault();
-
-  const amount = Number(amountInput.value.trim());
-  const description = descriptionInput.value.trim();
-  const category = categorySelect.value;
-
-  if (!Number.isFinite(amount) || amount <= 0 || !description || !category) {
-    expenseForm.reportValidity();
-    return;
-  }
-
-  if (editingId !== null) {
-    updateExpense(editingId, amount, description, category);
-  } else {
-    addExpense(amount, description, category);
-  }
-
-  expenseForm.reset();
+  fetchAllOrders();
 });
-
-loadFromLocalStorage();
-render();
-
