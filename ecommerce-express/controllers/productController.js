@@ -2,7 +2,7 @@ const getProducts = (req, res) => {
     res.send("Fetch all products");
 }
 
-const addProducts = (req, res) => {
+const addProduct = (req, res) => {
     res.send("Adding a new product");
 }
 
@@ -13,6 +13,6 @@ const getSingleProduct = (req, res) => {
 
 module.exports = {
     getProducts,
-    addProducts,
+    addProduct,
     getSingleProduct
 }
