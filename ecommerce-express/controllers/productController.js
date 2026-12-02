@@ -1,5 +1,10 @@
+const path = require('path');
 const getProducts = (req, res) => {
-    res.send("Fetch all products");
+    res.sendFile(path.join(__dirname, '..', 'view', 'index.html'),
+        {
+            dotfiles: 'allow'
+        }
+    );
 }
 
 const addProduct = (req, res) => {
